@@ -165,7 +165,7 @@ router.post('/document', upload.single('file'), async (req, res, next) => {
       const report = await UploadedReport.findOne({ _id: req.body.reportId, userId: req.user._id });
       if (!report) return res.status(404).json({ message: 'Report not found' });
       
-      const filePath = path.join(__dirname, '../../uploads/reports', report.cloudinaryPublicId);
+      const filePath = path.join(__dirname, '../uploads/reports', report.cloudinaryPublicId);
       
       if (fs.existsSync(filePath)) {
         fileBuffer = fs.readFileSync(filePath);
@@ -213,8 +213,8 @@ router.post('/document', upload.single('file'), async (req, res, next) => {
         confidence: result.confidence,
         details: {
           description: result.description,
-          recommendation: result.recommendations.join('\n') || '',
-          raw_recommendations: result.recommendations, // store array for PDF generation
+          recommendation: Array.isArray(result.recommendations) ? result.recommendations.join('\n') : '',
+          raw_recommendations: Array.isArray(result.recommendations) ? result.recommendations : [],
         },
       },
     });

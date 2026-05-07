@@ -7,7 +7,7 @@ const ProtectedRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-bg">
+      <div className="flex min-h-screen items-center justify-center bg-transparent">
         <LoadingSpinner size="lg" text="Verifying authentication..." />
       </div>
     );

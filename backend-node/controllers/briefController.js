@@ -56,6 +56,11 @@ const generateBrief = async (req, res, next) => {
         details: error.response.data,
       });
     }
+    if (error.code === 'ECONNREFUSED') {
+      return res.status(503).json({
+        message: 'AI server is not available. Please ensure the Python AI server is running on port 8000.',
+      });
+    }
     next(error);
   }
 };

@@ -9,7 +9,7 @@ const analysisSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['ecg', 'xray', 'mri', 'heart', 'diabetes'],
+    enum: ['ecg', 'xray', 'mri', 'heart', 'diabetes', 'document'],
     required: true,
   },
   inputData: {

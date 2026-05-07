@@ -4,6 +4,7 @@ const authMiddleware = require('../middleware/authMiddleware');
 const {
   register,
   login,
+  logout,
   getMe,
   updateProfile,
   changePassword,
@@ -14,6 +15,7 @@ const {
 
 router.post('/register', registerValidation, register);
 router.post('/login', loginValidation, login);
+router.post('/logout', logout);
 router.get('/me', authMiddleware, getMe);
 router.put('/profile', authMiddleware, updateProfile);
 router.put('/password', authMiddleware, changePassword);

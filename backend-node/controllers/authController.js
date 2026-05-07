@@ -47,6 +47,14 @@ const register = async (req, res, next) => {
     });
 
     const token = generateToken(user._id);
+    
+    // Set token as HTTP-only cookie
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
 
     res.status(201).json({
       token,
@@ -80,6 +88,14 @@ const login = async (req, res, next) => {
     await user.save();
 
     const token = generateToken(user._id);
+
+    // Set token as HTTP-only cookie
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
 
     res.json({
       token,
@@ -170,9 +186,19 @@ const deleteAccount = async (req, res, next) => {
   }
 };
 
+const logout = (req, res) => {
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'Lax',
+  });
+  res.json({ message: 'Logged out successfully.' });
+};
+
 module.exports = {
   register,
   login,
+  logout,
   getMe,
   updateProfile,
   changePassword,

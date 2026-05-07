@@ -30,7 +30,7 @@ const RiskMeter = ({ value = 0, label = 'Risk Level' }) => {
     <div className="flex flex-col items-center">
       <div className="relative w-64 h-36">
         <svg viewBox="0 0 200 110" className="w-full h-full">
-          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#F1F5F9" strokeWidth="16" strokeLinecap="round" />
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#334155" strokeWidth="16" strokeLinecap="round" />
           <path d="M 20 100 A 80 80 0 0 1 66.7 30" fill="none" stroke="#10B981" strokeWidth="16" strokeLinecap="round" opacity="0.3" />
           <path d="M 66.7 30 A 80 80 0 0 1 133.3 30" fill="none" stroke="#F59E0B" strokeWidth="16" opacity="0.3" />
           <path d="M 133.3 30 A 80 80 0 0 1 180 100" fill="none" stroke="#EF4444" strokeWidth="16" strokeLinecap="round" opacity="0.3" />
@@ -54,7 +54,7 @@ const RiskMeter = ({ value = 0, label = 'Risk Level' }) => {
           {getLabel(clampedValue)}
         </span>
       </motion.div>
-      <p className="text-xs text-slate-400 mt-2">{label}</p>
+      <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">{label}</p>
     </div>
   );
 };

@@ -1,56 +1,49 @@
 import { motion } from 'framer-motion';
-import { Download, Trash2, Activity } from 'lucide-react';
+import { Activity, Download, FileText, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { formatDateTime } from '../utils/helpers';
 
 const ReportCard = ({ report, onDelete, onViewAnalysis, onDownloadOriginal }) => {
-  const getFileIcon = (type) => {
-    if (type?.includes('pdf')) return '📄';
-    if (type?.includes('image')) return '🖼️';
-    return '📎';
-  };
-
   const hasAnalysis = !!report.aiAnalysis;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-      className="glass-card-hover p-4 flex flex-col relative">
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-card-hover relative flex flex-col p-5">
       {hasAnalysis && (
-        <span className="absolute -top-2 -right-2 bg-indigo-500 text-white text-[10px] font-bold px-2 py-1 rounded-full shadow-md z-10">AI ANALYZED</span>
+        <span className="absolute right-4 top-4 rounded-full bg-primary-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-600 dark:text-primary-300">AI ready</span>
       )}
-      <div className="flex items-start gap-3 flex-1">
-        <div className="text-3xl mt-1">{getFileIcon(report.fileType)}</div>
-        <div className="flex-1 min-w-0">
-          <h4 className="text-sm font-semibold text-slate-800 truncate mb-0.5">{report.fileName}</h4>
-          {report.description && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{report.description}</p>}
-          <p className="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5 font-medium">{formatDateTime(report.uploadedAt)}</p>
-          
+      <div className="flex flex-1 items-start gap-3">
+        <div className="mt-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300">
+          {report.fileType?.includes('pdf') ? <FileText className="h-5 w-5" /> : <ImageIcon className="h-5 w-5" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h4 className="mb-1 truncate text-sm font-semibold text-slate-900 dark:text-white">{report.fileName}</h4>
+          {report.description && <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{report.description}</p>}
+          <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">{formatDateTime(report.uploadedAt)}</p>
+
           {hasAnalysis && (
-            <div className="mt-2.5 inline-flex items-center gap-1.5 px-2 py-1 bg-indigo-50/50 border border-indigo-100/50 rounded-md">
-              <span className={`w-1.5 h-1.5 rounded-full ${report.aiAnalysis.prediction.toLowerCase().includes('normal') ? 'bg-emerald-400' : 'bg-rose-400'}`}></span>
-              <span className="text-[11px] font-medium text-slate-600 truncate max-w-[150px]">{report.aiAnalysis.prediction}</span>
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-primary-100 bg-primary-50/80 px-3 py-1 dark:border-primary-500/20 dark:bg-primary-500/10">
+              <span className={`h-1.5 w-1.5 rounded-full ${report.aiAnalysis.prediction.toLowerCase().includes('normal') ? 'bg-success' : 'bg-danger'}`} />
+              <span className="max-w-[150px] truncate text-[11px] font-medium text-slate-700 dark:text-slate-200">{report.aiAnalysis.prediction}</span>
             </div>
           )}
         </div>
       </div>
-      
-      <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100 flex-wrap">
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-4 dark:border-white/10">
         {hasAnalysis ? (
-          <button onClick={() => onViewAnalysis(report)} className="flex-1 text-xs text-indigo-600 hover:text-indigo-700 transition-colors py-1.5 rounded-lg hover:bg-indigo-50 bg-indigo-50/30 font-semibold border border-indigo-100 min-w-[100px] shadow-sm flex justify-center items-center gap-1">
-            <Activity className="w-3.5 h-3.5" /> View Analysis
+          <button onClick={() => onViewAnalysis(report)} className="btn-secondary min-w-[120px] flex-1 !py-2 !text-xs">
+            <Activity className="h-3.5 w-3.5" /> View Analysis
           </button>
         ) : (
-          <button onClick={() => onViewAnalysis(report)} className="flex-1 text-xs text-slate-500 hover:text-indigo-600 transition-colors py-1.5 rounded-lg hover:bg-slate-50 border border-transparent min-w-16 font-medium">Re-Analyze</button>
+          <button onClick={() => onViewAnalysis(report)} className="btn-secondary min-w-[120px] flex-1 !py-2 !text-xs">Analyze</button>
         )}
-        
-        <button onClick={() => onDownloadOriginal(report.fileUrl)}
-            className="flex-1 text-xs text-slate-500 hover:text-slate-700 transition-colors py-1.5 rounded-lg hover:bg-slate-50 text-center border border-transparent min-w-16 font-medium flex justify-center items-center gap-1">
-            <Download className="w-3.5 h-3.5" /> Original
+
+        <button onClick={() => onDownloadOriginal(report.fileUrl)} className="btn-secondary min-w-[120px] flex-1 !py-2 !text-xs">
+          <Download className="h-3.5 w-3.5" /> Original
         </button>
-        
+
         {onDelete && (
-          <button onClick={() => onDelete(report._id)}
-            className="text-xs text-slate-300 hover:text-red-500 transition-colors py-1.5 px-2.5 rounded-lg hover:bg-red-50 ml-auto flex justify-center items-center">
-            <Trash2 className="w-3.5 h-3.5" />
+          <button onClick={() => onDelete(report._id)} className="ml-auto flex items-center justify-center rounded-2xl p-2 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10">
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

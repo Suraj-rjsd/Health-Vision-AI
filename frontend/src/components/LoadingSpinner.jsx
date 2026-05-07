@@ -11,13 +11,13 @@ const LoadingSpinner = ({ size = 'md', text = '' }) => {
     <div className="flex flex-col items-center gap-3">
       <div className="relative">
         <motion.div
-          className={`${sizeMap[size]} rounded-full border-2 border-indigo-100`}
+          className={`${sizeMap[size]} rounded-full border-2 border-indigo-100 dark:border-primary-500/20`}
           style={{ borderTopColor: '#6366F1' }}
           animate={{ rotate: 360 }}
           transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
         />
       </div>
-      {text && <p className="text-sm text-slate-500 animate-pulse">{text}</p>}
+      {text && <p className="text-sm text-slate-500 dark:text-slate-400 animate-pulse">{text}</p>}
     </div>
   );
 };

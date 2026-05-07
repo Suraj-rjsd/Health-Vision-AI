@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { User, Bot } from 'lucide-react';
+import { Bot, User } from 'lucide-react';
 import { formatTime } from '../utils/helpers';
 
 const ChatMessage = ({ role, content, timestamp }) => {
@@ -16,23 +16,16 @@ const ChatMessage = ({ role, content, timestamp }) => {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-      className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
-      <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
-        isUser ? 'bg-gradient-to-br from-blue-500 to-indigo-500' : 'bg-gradient-to-br from-emerald-400 to-teal-500'
-      }`}>
-        {isUser ? <User className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-white" />}
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+      <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl ${isUser ? 'bg-gradient-to-br from-primary-500 to-primary-600' : 'bg-gradient-to-br from-primary-500 to-teal-400'}`}>
+        {isUser ? <User className="h-4 w-4 text-white" /> : <Bot className="h-4 w-4 text-white" />}
       </div>
       <div className={`max-w-[80%] ${isUser ? 'items-end' : 'items-start'}`}>
-        <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-          isUser
-            ? 'bg-gradient-to-br from-blue-500 to-indigo-500 text-white rounded-br-md'
-            : 'bg-white border border-slate-200 text-slate-600 rounded-bl-md shadow-soft-xs'
-        }`}>
+        <div className={`rounded-[1.5rem] px-4 py-3 text-sm leading-relaxed shadow-soft-xs ${isUser ? 'rounded-br-lg bg-gradient-to-br from-primary-500 to-primary-600 text-white' : 'rounded-bl-lg border border-slate-200 bg-white/90 text-slate-700 dark:border-white/10 dark:bg-slate-900/80 dark:text-slate-200'}`}>
           <div dangerouslySetInnerHTML={{ __html: formatContent(content) }} />
         </div>
         {timestamp && (
-          <p className={`text-xs text-slate-400 mt-1 ${isUser ? 'text-right' : 'text-left'}`}>{formatTime(timestamp)}</p>
+          <p className={`mt-1 text-xs text-slate-400 dark:text-slate-500 ${isUser ? 'text-right' : 'text-left'}`}>{formatTime(timestamp)}</p>
         )}
       </div>
     </motion.div>

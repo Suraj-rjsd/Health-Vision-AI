@@ -1,48 +1,149 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { History, Search, Trash2, MessageCircle, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { FileClock, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
-import ChatMessage from '../components/ChatMessage';
-import LoadingSpinner from '../components/LoadingSpinner';
-import { getSessions, getSession, deleteSession } from '../services/chatService';
-import { formatDateTime, truncateText } from '../utils/helpers';
+import Card from '../components/Card';
+import RiskBadge from '../components/RiskBadge';
+import Table from '../components/Table';
+import { getAnalyses } from '../services/analysisService';
+import { getReports } from '../services/reportService';
+import {
+  deriveRiskFromPrediction,
+  formatAnalysisType,
+  formatDateTime,
+  getStatusTone,
+  truncateText,
+} from '../utils/helpers';
 
-const ChatHistory = () => {
-  const [sessions, setSessions] = useState([]); const [loading, setLoading] = useState(true);
-  const [selectedChat, setSelectedChat] = useState(null); const [search, setSearch] = useState(''); const [deleteId, setDeleteId] = useState(null);
+const History = () => {
+  const [rows, setRows] = useState([]);
+  const [selectedRow, setSelectedRow] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => { fetchSessions(); }, []);
-  const fetchSessions = async () => { try { const data = await getSessions(); setSessions(data.sessions || []); } catch { toast.error('Failed to load chat history'); } finally { setLoading(false); } };
-  const handleViewSession = async (sessionId) => { try { const data = await getSession(sessionId); setSelectedChat(data.chat); } catch { toast.error('Failed to load conversation'); } };
-  const handleDelete = async (sessionId) => { try { await deleteSession(sessionId); setSessions((prev) => prev.filter((s) => s.sessionId !== sessionId)); if (selectedChat?.sessionId === sessionId) setSelectedChat(null); setDeleteId(null); toast.success('Conversation deleted'); } catch { toast.error('Failed to delete conversation'); } };
-  const filtered = sessions.filter((s) => s.title?.toLowerCase().includes(search.toLowerCase()) || s.firstMessage?.toLowerCase().includes(search.toLowerCase()));
+  useEffect(() => {
+    const fetchHistory = async () => {
+      try {
+        const [analysesResponse, reportsResponse] = await Promise.all([
+          getAnalyses().catch(() => ({ analyses: [] })),
+          getReports().catch(() => ({ reports: [] })),
+        ]);
 
-  if (loading) return <div className="flex items-center justify-center h-96"><LoadingSpinner size="lg" text="Loading history..." /></div>;
+        const analysisRows = (analysesResponse.analyses || []).map((item, index) => ({
+          id: item._id || `analysis-${index}`,
+          date: item.createdAt,
+          reportType: formatAnalysisType(item.type),
+          riskLevel: item.result?.riskLevel || deriveRiskFromPrediction(item.result?.prediction, item.result?.confidence).label,
+          status: 'Completed',
+          details: item.result?.description || item.result?.prediction || 'Analysis completed.',
+        }));
+
+        const reportRows = (reportsResponse.reports || []).map((item, index) => ({
+          id: item._id || `report-${index}`,
+          date: item.uploadedAt,
+          reportType: item.description || 'Uploaded medical report',
+          riskLevel: item.aiAnalysis?.prediction ? deriveRiskFromPrediction(item.aiAnalysis.prediction, item.aiAnalysis.confidence).label : 'Moderate',
+          status: item.aiAnalysis ? 'Analyzed' : 'Pending review',
+          details: item.aiAnalysis?.description || item.fileName || 'Uploaded report awaiting review.',
+        }));
+
+        const combined = [...analysisRows, ...reportRows].sort((a, b) => new Date(b.date) - new Date(a.date));
+        setRows(combined);
+      } catch {
+        toast.error('Failed to load history');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchHistory();
+  }, []);
+
+  const columns = useMemo(() => [
+    {
+      key: 'date',
+      label: 'Date',
+      render: (row) => <span className="text-sm text-slate-600 dark:text-slate-300">{formatDateTime(row.date)}</span>,
+    },
+    {
+      key: 'reportType',
+      label: 'Report Type',
+      render: (row) => (
+        <div>
+          <p className="font-semibold text-slate-900 dark:text-white">{row.reportType}</p>
+          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{truncateText(row.details, 56)}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'riskLevel',
+      label: 'Risk Level',
+      render: (row) => <RiskBadge level={row.riskLevel} />,
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row) => <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getStatusTone(row.status)}`}>{row.status}</span>,
+    },
+    {
+      key: 'view',
+      label: 'View',
+      render: (row) => (
+        <button onClick={() => setSelectedRow(row)} className="btn-secondary !px-3 !py-2 !text-xs">
+          <Eye className="h-3.5 w-3.5" />
+          View
+        </button>
+      ),
+    },
+  ], []);
 
   return (
-    <div className="p-4 lg:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: '#EEF2FF' }}><History className="w-5 h-5" style={{ color: '#6366F1' }} /></div>
-        <h1 className="text-2xl font-bold text-slate-800">Past Conversations</h1>
-      </div>
-      <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" /><input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search conversations..." className="input-field pl-11" /></div>
+    <div className="space-y-6">
+      <Card className="p-6 md:p-8">
+        <p className="section-title mb-3">History</p>
+        <h1 className="text-3xl font-semibold text-slate-900 dark:text-white">Report and analysis timeline</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+          Review uploads, completed AI analyses, and outcome status in a clean healthcare operations table.
+        </p>
+      </Card>
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-16"><MessageCircle className="w-16 h-16 text-slate-200 mx-auto mb-4" /><p className="text-lg text-slate-500">{sessions.length === 0 ? 'No conversations yet' : 'No matching conversations'}</p><p className="text-sm text-slate-400 mt-1">Start a conversation with the Symptom Chatbot</p></div>
-      ) : (
-        <div className="grid gap-3">{filtered.map((session) => (
-          <motion.div key={session.sessionId} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card-hover p-4 cursor-pointer" onClick={() => handleViewSession(session.sessionId)}>
-            <div className="flex items-start justify-between"><div className="flex-1 min-w-0"><h3 className="text-sm font-medium text-slate-700 truncate">{session.title}</h3><p className="text-xs text-slate-400 mt-1">{truncateText(session.firstMessage, 80)}</p><div className="flex items-center gap-3 mt-2"><span className="text-xs text-slate-400">{formatDateTime(session.updatedAt || session.createdAt)}</span><span className="text-xs text-slate-300">•</span><span className="text-xs text-slate-400">{session.messageCount} messages</span></div></div>
-            <button onClick={(e) => { e.stopPropagation(); setDeleteId(session.sessionId); }} className="text-slate-300 hover:text-red-400 transition-colors p-1 ml-2"><Trash2 className="w-4 h-4" /></button></div>
-          </motion.div>
-        ))}</div>
+      <Card className="p-0">
+        {loading ? (
+          <div className="flex min-h-[280px] items-center justify-center">
+            <div className="text-center text-sm text-slate-400 dark:text-slate-500">Loading history...</div>
+          </div>
+        ) : (
+          <Table
+            columns={columns}
+            data={rows}
+            emptyState={
+              <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 text-center">
+                <FileClock className="h-12 w-12 text-slate-300 dark:text-slate-600" />
+                <p className="text-sm text-slate-500 dark:text-slate-400">No history yet. Upload a report to start building your timeline.</p>
+              </div>
+            }
+          />
+        )}
+      </Card>
+
+      {selectedRow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm" onClick={() => setSelectedRow(null)}>
+          <div className="glass-card w-full max-w-xl p-6" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="section-title mb-2">Details</p>
+                <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">{selectedRow.reportType}</h2>
+              </div>
+              <RiskBadge level={selectedRow.riskLevel} />
+            </div>
+            <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300">{selectedRow.details}</p>
+            <div className="mt-6 flex items-center justify-between">
+              <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${getStatusTone(selectedRow.status)}`}>{selectedRow.status}</span>
+              <button onClick={() => setSelectedRow(null)} className="btn-secondary !px-4 !py-2">Close</button>
+            </div>
+          </div>
+        </div>
       )}
-
-      <AnimatePresence>{selectedChat && (<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setSelectedChat(null)}><motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl w-full max-w-2xl max-h-[80vh] flex flex-col shadow-soft-xl border border-slate-200" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-between p-4 border-b border-slate-100"><h3 className="text-lg font-semibold text-slate-800 truncate">{selectedChat.title}</h3><button onClick={() => setSelectedChat(null)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button></div><div className="flex-1 overflow-y-auto p-4 space-y-4">{selectedChat.messages?.map((msg, i) => <ChatMessage key={i} role={msg.role} content={msg.content} timestamp={msg.timestamp} />)}</div></motion.div></motion.div>)}</AnimatePresence>
-
-      <AnimatePresence>{deleteId && (<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDeleteId(null)}><motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} className="bg-white rounded-2xl p-6 max-w-sm shadow-soft-xl border border-slate-200" onClick={(e) => e.stopPropagation()}><h3 className="text-lg font-semibold text-slate-800 mb-2">Delete Conversation?</h3><p className="text-sm text-slate-400 mb-6">This action cannot be undone.</p><div className="flex gap-3"><button onClick={() => setDeleteId(null)} className="btn-secondary flex-1">Cancel</button><button onClick={() => handleDelete(deleteId)} className="flex-1 px-4 py-3 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors font-medium">Delete</button></div></motion.div></motion.div>)}</AnimatePresence>
     </div>
   );
 };
 
-export default ChatHistory;
+export default History;

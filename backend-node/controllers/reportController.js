@@ -3,6 +3,7 @@ const path = require('path');
 const axios = require('axios');
 const FormData = require('form-data');
 const UploadedReport = require('../models/UploadedReport');
+const Analysis = require('../models/Analysis');
 
 const AI_URL = process.env.PYTHON_AI_URL || 'http://localhost:8000';
 
@@ -58,6 +59,28 @@ const uploadReport = async (req, res, next) => {
         recommendations: aiData.recommendations || []
       } : null
     });
+
+    if (aiData) {
+      await Analysis.create({
+        userId: req.user._id,
+        type: 'document',
+        inputData: {
+          fileName: req.file.originalname,
+          fileType: req.file.mimetype,
+          source: 'report-upload',
+        },
+        result: {
+          prediction: aiData.prediction,
+          confidence: aiData.confidence || 0,
+          details: {
+            description: aiData.description || '',
+            recommendation: Array.isArray(aiData.recommendations) ? aiData.recommendations.join('\n') : '',
+            raw_recommendations: Array.isArray(aiData.recommendations) ? aiData.recommendations : [],
+          },
+          recommendations: Array.isArray(aiData.recommendations) ? aiData.recommendations : [],
+        },
+      });
+    }
 
     res.status(201).json({ report });
   } catch (error) {
